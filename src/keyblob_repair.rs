@@ -67,6 +67,12 @@ pub fn run() -> Result<String> {
     }
     remove_pid_files(Path::new(OMK_STATE_DIR)).context("failed to remove OMK pid files")?;
 
+    // The WebUI reboots immediately after this command returns. Flush the
+    // config and deletion so the old database cannot reappear after the reboot.
+    unsafe {
+        libc::sync();
+    }
+
     serde_json::to_string(&RepairResult {
         vb_key: hex::encode(vb_key),
         vb_hash: hex::encode(vb_hash),
