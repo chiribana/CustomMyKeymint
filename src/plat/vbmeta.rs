@@ -242,6 +242,23 @@ fn resolve_stable_vb_key(
     Ok(resolved)
 }
 
+/// Resolve the current system vbmeta trust inputs for the explicit KeyBlob
+/// repair action. This deliberately ignores persisted/configured values so a
+/// repair pins what the device currently reports instead of carrying forward
+/// stale trust inputs that caused the KeyBlob mismatch.
+pub(crate) fn current_system_trust_values(device_locked: bool) -> Result<([u8; 32], [u8; 32])> {
+    let slot_suffix = resetprop::read_string_property("ro.boot.slot_suffix").unwrap_or_default();
+    let vb_key = resolve_vb_key(&TrustValueSpec::Auto, device_locked, &slot_suffix);
+    let vb_hash = resolve_vb_hash(&TrustValueSpec::Auto);
+    if matches!(vb_key.source, TrustValueSource::RandomFallback) {
+        bail!("cannot resolve the current vbmeta public key digest");
+    }
+    if matches!(vb_hash.source, TrustValueSource::RandomFallback) {
+        bail!("cannot resolve the current vbmeta digest");
+    }
+    Ok((vb_key.value, vb_hash.value))
+}
+
 fn resolve_vb_hash(spec: &TrustValueSpec) -> ResolvedField {
     match spec {
         TrustValueSpec::Hex(value) => {

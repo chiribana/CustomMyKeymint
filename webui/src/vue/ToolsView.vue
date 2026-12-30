@@ -26,6 +26,7 @@ export type ToolEvent =
   | 'spoofPif'
   | 'clearGmsCache'
   | 'repairRkp'
+  | 'repairKeyblob'
   | 'issueRkp'
   | 'openSoterLocal'
 
@@ -52,7 +53,7 @@ interface ToolRow {
 const props = defineProps<{
   cli: Cli
   securityPatchBusy: BusyPatch
-  maintenanceBusy: 'gms' | 'rkp' | null
+  maintenanceBusy: 'gms' | 'rkp' | 'keyblob' | null
   rkpIssuanceBusy: boolean
   forgedKeyboxBusy: boolean
   securityPatch: string | null
@@ -68,6 +69,7 @@ const emit = defineEmits<{
   spoofPif: []
   clearGmsCache: []
   repairRkp: []
+  repairKeyblob: []
   issueRkp: []
   openSoterLocal: []
   'overlay-open': []
@@ -84,6 +86,7 @@ function runTool(event: ToolEvent): void {
     case 'spoofPif': emit('spoofPif'); break
     case 'clearGmsCache': emit('clearGmsCache'); break
     case 'repairRkp': emit('repairRkp'); break
+    case 'repairKeyblob': emit('repairKeyblob'); break
     case 'issueRkp': emit('issueRkp'); break
     case 'openSoterLocal': emit('openSoterLocal'); break
   }
@@ -186,6 +189,13 @@ const groups = computed<{ title: string, rows: ToolRow[] }[]>(() => [
         summary: tr('tools_rkp_desc', 'Fix RKP or issue a local RKP Keybox.'),
       },
       {
+        key: 'repair-keyblob',
+        event: 'repairKeyblob',
+        icon: Reset,
+        title: tr('tools_repair_keyblob', 'Repair KeyBlob errors'),
+        summary: tr('tools_repair_keyblob_desc', 'Pin the current vbmeta trust values and clear OMK key data, then reboot.'),
+      },
+      {
         key: 'soter',
         event: 'openSoterLocal',
         icon: BankCards,
@@ -224,7 +234,7 @@ const groups = computed<{ title: string, rows: ToolRow[] }[]>(() => [
 ])
 
 function isBusy(event: ToolEvent): boolean {
-  if (event === 'clearGmsCache' || event === 'repairRkp') return props.maintenanceBusy !== null
+  if (event === 'clearGmsCache' || event === 'repairRkp' || event === 'repairKeyblob') return props.maintenanceBusy !== null
   if (event === 'issueRkp') return props.rkpIssuanceBusy
   if (event === 'generateForgedKeybox') return props.forgedKeyboxBusy
   if (event === 'syncSecurityPatch' || event === 'restoreSecurityPatch') {

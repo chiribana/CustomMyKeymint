@@ -29,6 +29,7 @@ pub mod consts;
 pub mod forged_keybox;
 pub mod global;
 pub mod gms_cache;
+pub mod keyblob_repair;
 pub mod keybox;
 pub mod keymaster;
 pub mod keymint;
@@ -1042,6 +1043,15 @@ fn handle_webui_maintenance_command(
                     .map_err(|error| format!("{error:#}")),
             )
         }
+        "--webui-repair-keyblob" => {
+            if args.next().as_deref() != Some("--confirm-reset-omk-data") || args.next().is_some() {
+                return Some(Err(
+                    "KeyBlob repair requires --confirm-reset-omk-data; it clears OMK key data"
+                        .into(),
+                ));
+            }
+            Some(keyblob_repair::run().map_err(|error| format!("{error:#}")))
+        }
         _ => None,
     }
 }
@@ -1380,6 +1390,9 @@ mod tests {
             vec!["--webui-repair-rkp"],
             vec!["--webui-repair-rkp", "true"],
             vec!["--webui-repair-rkp", "--confirm-persistent-write", "extra"],
+            vec!["--webui-repair-keyblob"],
+            vec!["--webui-repair-keyblob", "true"],
+            vec!["--webui-repair-keyblob", "--confirm-reset-omk-data", "extra"],
         ] {
             assert!(handle_webui_maintenance_command(arguments.into_iter().map(str::to_string))
                 .unwrap()

@@ -293,6 +293,11 @@
     <string name="tools_repair_rkp_desc">调用手机原厂配置工具，涉及持久写入，执行前需确认风险。</string>
     <string name="rkp_repair_warning">仅限骁龙TEE损坏的设备写入认证ID请求谷歌远程RKP，TEE没有损坏的设备请勿使用。使用前请务必备份好您原来的persist分区。</string>
     <string name="rkp_repair_confirm">确定</string>
+    <string name="tools_repair_keyblob">修复 KeyBlob 错误</string>
+     <string name="tools_repair_keyblob_desc">固定当前系统 vb_key 和 vb_hash，清空 OMK 密钥数据并重启。</string>
+     <string name="keyblob_repair_warning">将固定当前系统 vb_key 和 vb_hash，并清空 /data/misc/keystore/omk/data 下的所有 OMK 数据（包括密钥数据库、PIF 配置和 RKP 暂存结果）。OMK 守护进程会停止，设备随后立即重启。此操作不可撤销。</string>
+     <string name="keyblob_repair_confirm">修复并重启</string>
+     <string name="prompt_keyblob_repaired">KeyBlob 修复完成，正在重启...</string>
     <string name="rkp_tool_completed">原厂工具报告执行完成；RKP证书下发与密钥认证效果仍需单独验证。</string>
     <string name="tools_issue_rkp">签发本机RKP Keybox</string>
     <string name="tools_issue_rkp_desc">通过本机RKP服务，为本地生成的密钥申请证书。</string>

@@ -66,9 +66,10 @@ const teeStatus = ref<TeeStatus>('loading')
 const securityPatch = ref<string | null>(null)
 const spoofedDevice = ref<string | null | undefined>(undefined)
 const securityPatchBusy = ref<'sync' | 'restore' | null>(null)
-const maintenanceBusy = ref<'gms' | 'rkp' | null>(null)
+const maintenanceBusy = ref<'gms' | 'rkp' | 'keyblob' | null>(null)
 const gmsConfirmOpen = ref(false)
 const rkpOpen = ref(false)
+const keyblobOpen = ref(false)
 const rkpError = ref('')
 const rkpIssueOpen = ref(false)
 const rkpIssueConfirmOpen = ref(false)
@@ -647,6 +648,27 @@ async function repairRkp(): Promise<void> {
   }
 }
 
+async function repairKeyblob(): Promise<void> {
+  if (maintenanceBusy.value !== null) return
+  maintenanceBusy.value = 'keyblob'
+  try {
+    await afterPaint()
+    if (isDev()) {
+      notify(i18n.t('maintenance_preview_only'))
+      return
+    }
+    await cli.repairKeyblob()
+    keyblobOpen.value = false
+    notify(i18n.t('prompt_keyblob_repaired'))
+    await afterPaint()
+    await cli.reboot()
+  } catch (error) {
+    notify(error instanceof Error ? error.message : String(error), true)
+  } finally {
+    maintenanceBusy.value = null
+  }
+}
+
 async function refreshRkpIssuedArtifacts(): Promise<void> {
   if (rkpListBusy.value) return
   if (isDev()) {
@@ -776,6 +798,7 @@ function onTool(event: ToolEvent): void {
     case 'spoofPif': pifOpen.value = true; break
     case 'clearGmsCache': gmsConfirmOpen.value = true; break
     case 'repairRkp': rkpError.value = ''; rkpOpen.value = true; break
+    case 'repairKeyblob': keyblobOpen.value = true; break
     case 'issueRkp': void openRkpIssue(); break
     case 'openSoterLocal': soterLocalOpen.value = true; break
   }
@@ -1013,6 +1036,7 @@ watch(rkpRemoveConfirmOpen, open => {
           @spoof-pif="onTool('spoofPif')"
           @clear-gms-cache="onTool('clearGmsCache')"
           @repair-rkp="onTool('repairRkp')"
+          @repair-keyblob="onTool('repairKeyblob')"
           @issue-rkp="onTool('issueRkp')"
           @open-soter-local="onTool('openSoterLocal')"
         />
@@ -1134,6 +1158,25 @@ watch(rkpRemoveConfirmOpen, open => {
           <MiuixButton type="primary" :disabled="maintenanceBusy !== null" @click="repairRkp">
             <MiuixProgressIndicator v-if="maintenanceBusy === 'rkp'" type="circular" :size="18" />
             {{ i18n.t('rkp_repair_confirm') }}
+          </MiuixButton>
+        </div>
+      </div>
+    </MiuixDialog>
+    <MiuixDialog
+      :model-value="keyblobOpen"
+      :title="i18n.t('tools_repair_keyblob')"
+      :close-on-click-modal="maintenanceBusy !== 'keyblob'"
+      @update:model-value="value => { if (maintenanceBusy !== 'keyblob') keyblobOpen = value }"
+    >
+      <div class="confirm-sheet">
+        <p role="alert">{{ i18n.t('keyblob_repair_warning') }}</p>
+        <div class="confirm-actions">
+          <MiuixButton :disabled="maintenanceBusy === 'keyblob'" @click="keyblobOpen = false">
+            {{ i18n.t('functional_button_cancel') }}
+          </MiuixButton>
+          <MiuixButton type="primary" :disabled="maintenanceBusy !== null" @click="repairKeyblob">
+            <MiuixProgressIndicator v-if="maintenanceBusy === 'keyblob'" type="circular" :size="18" />
+            {{ i18n.t('keyblob_repair_confirm') }}
           </MiuixButton>
         </div>
       </div>

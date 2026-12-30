@@ -606,6 +606,25 @@ export class Cli {
     if (output !== 'rkp_tool_completed') throw new Error('OMK returned an unexpected RKP tool result')
   }
 
+  /// Pin the current vbmeta trust inputs, stop OMK and clear its key data.
+  /// The caller must reboot so the service starts with a fresh database.
+  async repairKeyblob(): Promise<void> {
+    const { keymint } = await this.#getHelperPaths()
+    const output = await this.#run(
+      keymint,
+      ['--webui-repair-keyblob', '--confirm-reset-omk-data'],
+      512,
+      30_000,
+    )
+    const parsed = parseCanonicalJson(output, 'KeyBlob repair result')
+    if (!isRecord(parsed)
+        || !hasOnlyKeys(parsed, ['vb_key', 'vb_hash'])
+        || typeof parsed.vb_key !== 'string' || !/^[a-f0-9]{64}$/.test(parsed.vb_key)
+        || typeof parsed.vb_hash !== 'string' || !/^[a-f0-9]{64}$/.test(parsed.vb_hash)) {
+      throw new Error('OMK returned an invalid KeyBlob repair result')
+    }
+  }
+
   async issueRkpKeybox(protocol: RkpProtocol = 'auto', includeFingerprint = false, fingerprint = ''): Promise<RkpIssuedArtifact> {
     if (!['auto', 'v1', 'v2', 'v1-native'].includes(protocol)) throw new Error('Invalid RKP protocol')
     const value = fingerprint.trim()

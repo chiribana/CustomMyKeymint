@@ -293,6 +293,11 @@
     <string name="tools_repair_rkp_desc">Use the device vendor provisioning tool. Persistent-write risk requires confirmation.</string>
     <string name="rkp_repair_warning">Compatible Qualcomm devices only. The vendor tool may permanently modify persist/TEE, even on failure or timeout. Rollback and repair are not guaranteed. Do not use on a healthy device or retry blindly. Before use, be sure to back up your original persist partition.</string>
     <string name="rkp_repair_confirm">Confirm</string>
+    <string name="tools_repair_keyblob">Repair KeyBlob errors</string>
+     <string name="tools_repair_keyblob_desc">Pin the current system vb_key and vb_hash, clear OMK key data, then reboot.</string>
+     <string name="keyblob_repair_warning">This pins the current system vb_key and vb_hash, then clears all OMK data under /data/misc/keystore/omk/data, including the key database, PIF configuration and staged RKP results. OMK daemons will be stopped and the device will reboot immediately. This cannot be undone.</string>
+     <string name="keyblob_repair_confirm">Repair and reboot</string>
+     <string name="prompt_keyblob_repaired">KeyBlob repair complete. Rebooting...</string>
     <string name="rkp_tool_completed">The vendor tool reported completion. Actual RKP provisioning and attestation still need independent verification.</string>
     <string name="tools_issue_rkp">Issue local RKP Keybox</string>
     <string name="tools_issue_rkp_desc">Use this device's RKP service to request a certificate for a locally generated key.</string>

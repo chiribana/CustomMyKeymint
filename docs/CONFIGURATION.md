@@ -187,7 +187,7 @@ large title that fades into the top app bar's small title over the first 48 px
 of scrolling. Home starts with a status card showing whether OMK KeyMint is
 running, its PID, or a loading or error state. Tools groups its entries into
 **App management** (package selection), **Keybox & attestation** (**Change
-Keybox**, **Remote key provisioning**, and **Local SOTER identities**), and
+Keybox**, **Remote key provisioning**, **Repair KeyBlob errors**, and **Local SOTER identities**), and
 **Play Integrity** (**Spoof PIF fingerprint**, **Clear GMS cache**, and
 **Security patch settings**). **Remote key provisioning** opens a bottom sheet
 with **Fix RKP** and **Issue local RKP Keybox**. **Security patch settings**
@@ -1780,6 +1780,26 @@ The Home card reports the earliest certificate expiry across the installed
 Keybox, because a chain stops verifying at its first expired certificate. A
 Keybox with 14 days or less is shown as an error so a locally issued RKP chain
 does not fail silently.
+## KeyBlob repair
+
+**Repair KeyBlob errors** handles `InvalidKeyBlob`, `VerificationFailed`, and
+`ErrorCode(-33)` errors caused by a change in the effective `vb_key` or
+`vb_hash` after a KeyBlob was created. The WebUI confirmation states that the
+action stops OMK, clears all data under `/data/misc/keystore/omk/data`
+(including the key database, PIF configuration, and staged RKP results), pins
+the current system `vb_key` and `vb_hash`, and reboots the device.
+
+The helper resolves the current system values rather than reusing a saved or
+configured value: it reads `ro.boot.vbmeta.public_key_digest` when present and
+otherwise computes the digest from the device vbmeta image, and reads
+`ro.boot.vbmeta.digest` when present or probes the original verified-boot hash
+otherwise. It fails before stopping OMK if either value cannot be resolved. It
+stops the OMK daemon processes before deleting their data so they cannot
+recreate the stale key database during cleanup, persists the two values as
+explicit hex in `config.toml`, and requires a reboot so KeyMint starts with a
+fresh database. The action does not keep a backup of the cleared data; back up
+anything that must be retained first.
+
 ## Local RKP Keybox issuance
 
 **Issue local RKP Keybox** is separate from **Fix RKP**. It generates a
