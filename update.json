@@ -1,6 +1,6 @@
 {
-  "version": "v1.4.6-344-d751de5",
-  "versionCode": 344,
-  "zipUrl": "https://github.com/chiribana/CustomMyKeymint/releases/download/v1.4.6-344-d751de5/CustomMyKeymint-1.4.6-344-d751de5-release.zip",
-  "changelog": "https://raw.githubusercontent.com/chiribana/CustomMyKeymint/changelog/changelog.md"
+  "version": "v1.4.6-355-49414f7",
+  "versionCode": 355,
+  "zipUrl": "https://github.com/chiribana/CustomMyKeymint/releases/download/v1.4.6-355-49414f7/CustomMyKeymint-1.4.6-355-49414f7-dirty-release.zip",
+  "changelog": "https://raw.githubusercontent.com/kzktor/CustomMyKeymint/changelog/changelog.md"
 }
