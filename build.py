@@ -44,6 +44,7 @@ BORINGSSL_BUILD_DIRS = {
 BINARY_SPECS = (
     {"package": None, "bin": "keymint", "output_name": "keymint"},
     {"package": "injector", "bin": "inject", "output_name": "inject"},
+    {"package": None, "bin": "chiribana-provider", "output_name": "chiribana-provider"},
 )
 PIF_SPOOF_PACKAGE = "pif-spoof"
 PIF_SPOOF_LIBRARY = "libpif_spoof.so"

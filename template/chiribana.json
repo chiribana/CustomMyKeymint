@@ -1,0 +1,43 @@
+{
+  "api": 1,
+  "id": "oh_my_keymint",
+  "name": "CustomMyKeymint",
+  "groups": [
+    "chiribana:group.tee"
+  ],
+  "provides": {
+    "tee.keybox": {
+      "entry": "bin/chiribana-provider",
+      "methods": ["read", "validate", "replace"]
+    },
+    "tee.identity": {
+      "entry": "bin/chiribana-provider",
+      "methods": ["get"]
+    },
+    "tee.keystore": {
+      "entry": "bin/chiribana-provider",
+      "methods": ["status"]
+    },
+    "tee.rkp.local": {
+      "entry": "bin/chiribana-provider",
+      "methods": ["local"]
+    },
+    "tee.rkp.repair": {
+      "entry": "bin/chiribana-provider",
+      "methods": ["repair"]
+    },
+    "events": {
+      "entry": "bin/chiribana-provider",
+      "methods": ["accept", "poll"]
+    }
+  },
+  "events": {
+    "emits": [
+      "oh_my_keymint:tee.keybox.changed",
+      "oh_my_keymint:tee.keystore.changed"
+    ],
+    "listens": [
+      "rkp_mfr_auto:tee.rkp.applied"
+    ]
+  }
+}
