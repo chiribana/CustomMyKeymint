@@ -2,6 +2,6 @@ id=oh_my_keymint
 name=CustomMyKeymint
 version=${versionName}
 versionCode=${versionCode}
-author=James Clef,ITxiao6666,酷安@散花神木
+author=James Clef,ITxiao6666,Chiribana(酷安@散花神木)
 description=Custom keystore implementation for Android Keystore Spoofer
 updateJson=https://raw.githubusercontent.com/kzktor/CustomMyKeymint/changelog/update.json
