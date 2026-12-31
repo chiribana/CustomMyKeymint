@@ -99,9 +99,7 @@ fn keybox_replace(args: &[String]) -> ! {
         err("invalid_keybox", "file is not a valid Keybox XML");
     }
     let path = keybox_path();
-    let parent = std::path::Path::new(&path)
-        .parent()
-        .map(|value| value.to_path_buf());
+    let parent = std::path::Path::new(&path).parent().map(|value| value.to_path_buf());
     if let Some(parent) = parent {
         if let Err(error) = fs::create_dir_all(&parent) {
             err("write_failed", &error.to_string());

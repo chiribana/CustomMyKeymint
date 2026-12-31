@@ -7,27 +7,27 @@
   ],
   "provides": {
     "tee.keybox": {
-      "entry": "bin/chiribana-provider",
+      "entry": "libs/arm64-v8a/chiribana-provider",
       "methods": ["read", "validate", "replace"]
     },
     "tee.identity": {
-      "entry": "bin/chiribana-provider",
+      "entry": "libs/arm64-v8a/chiribana-provider",
       "methods": ["get"]
     },
     "tee.keystore": {
-      "entry": "bin/chiribana-provider",
+      "entry": "libs/arm64-v8a/chiribana-provider",
       "methods": ["status"]
     },
     "tee.rkp.local": {
-      "entry": "bin/chiribana-provider",
+      "entry": "libs/arm64-v8a/chiribana-provider",
       "methods": ["local"]
     },
     "tee.rkp.repair": {
-      "entry": "bin/chiribana-provider",
+      "entry": "libs/arm64-v8a/chiribana-provider",
       "methods": ["repair"]
     },
     "events": {
-      "entry": "bin/chiribana-provider",
+      "entry": "libs/arm64-v8a/chiribana-provider",
       "methods": ["accept", "poll"]
     }
   },
