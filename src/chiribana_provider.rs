@@ -76,7 +76,7 @@ fn keybox_validate() -> ! {
     let path = keybox_path();
     let bytes = match fs::read(&path) {
         Ok(bytes) => bytes,
-        Err(error) => return ok(json!({"path": path, "valid": false, "error": error.to_string()})),
+        Err(error) => ok(json!({"path": path, "valid": false, "error": error.to_string()})),
     };
     ok(json!({
         "path": path,
@@ -101,9 +101,7 @@ fn keybox_replace(args: &[String]) -> ! {
     let path = keybox_path();
     let parent = std::path::Path::new(&path).parent().map(|value| value.to_path_buf());
     if let Some(parent) = parent {
-        if let Err(error) = fs::create_dir_all(&parent) {
-            err("write_failed", &error.to_string());
-        }
+        fs::create_dir_all(&parent).unwrap_or_else(|error| err("write_failed", &error.to_string()));
     }
     let nonce = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -152,11 +150,11 @@ fn identity_get() -> ! {
     let path = config_path();
     let text = match fs::read_to_string(&path) {
         Ok(text) => text,
-        Err(error) => return ok(json!({"path": path, "error": error.to_string()})),
+        Err(error) => ok(json!({"path": path, "error": error.to_string()})),
     };
     let parsed: toml::Value = match text.parse() {
         Ok(value) => value,
-        Err(error) => return ok(json!({"path": path, "error": error.to_string()})),
+        Err(error) => ok(json!({"path": path, "error": error.to_string()})),
     };
     let device = parsed.get("device").and_then(toml::Value::as_table);
     let get = |key: &str| {
