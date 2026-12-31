@@ -20,11 +20,13 @@
     },
     "tee.rkp.local": {
       "entry": "libs/arm64-v8a/chiribana-provider",
-      "methods": ["local"]
+      "methods": ["local"],
+      "timeoutMs": 60000
     },
     "tee.rkp.repair": {
       "entry": "libs/arm64-v8a/chiribana-provider",
-      "methods": ["repair"]
+      "methods": ["repair"],
+      "timeoutMs": 60000
     },
     "events": {
       "entry": "libs/arm64-v8a/chiribana-provider",

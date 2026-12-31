@@ -34,6 +34,57 @@ fn api_bin() -> String {
         .unwrap_or_else(|_| "/data/adb/modules/chiribana_api/bin/chiribana-api".to_string())
 }
 
+fn keymint_bin() -> String {
+    env::var("CHIRIBANA_OMK_KEYMINT").unwrap_or_else(|_| {
+        "/data/adb/modules/oh_my_keymint/libs/arm64-v8a/keymint".to_string()
+    })
+}
+
+fn run_keymint(args: &[String]) -> Result<String, String> {
+    let output = Command::new(keymint_bin())
+        .args(args)
+        .output()
+        .map_err(|error| error.to_string())?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
+        return Err(if stderr.is_empty() { stdout } else { stderr });
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+}
+
+fn rkp_local(args: &[String]) -> ! {
+    let protocol = args.first().map(String::as_str).unwrap_or("auto");
+    let command = vec![
+        "--webui-rkp-issue".to_string(),
+        "--confirm-issuance".to_string(),
+        protocol.to_string(),
+    ];
+    let output = match run_keymint(&command) {
+        Ok(output) => output,
+        Err(error) => err("rkp_local_failed", &error),
+    };
+    match serde_json::from_str::<Value>(&output) {
+        Ok(value) => ok(value),
+        Err(_) => ok(json!({"raw": output})),
+    }
+}
+
+fn rkp_repair() -> ! {
+    let command = vec![
+        "--webui-repair-rkp".to_string(),
+        "--confirm-persistent-write".to_string(),
+    ];
+    let output = match run_keymint(&command) {
+        Ok(output) => output,
+        Err(error) => err("rkp_repair_failed", &error),
+    };
+    ok(json!({
+        "result": output,
+        "completed": output == "rkp_tool_completed",
+    }))
+}
+
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
@@ -210,8 +261,8 @@ fn main() {
         ("tee.keybox", "replace") => keybox_replace(&args[3..]),
         ("tee.identity", "get") => identity_get(),
         ("tee.keystore", "status") => keystore_status(),
-        ("tee.rkp.local", "local") => err("not_implemented", "local RKP issuance is not migrated"),
-        ("tee.rkp.repair", "repair") => err("not_implemented", "RKP repair is not migrated"),
+        ("tee.rkp.local", "local") => rkp_local(&args[3..]),
+        ("tee.rkp.repair", "repair") => rkp_repair(),
         ("events", "accept") => events_accept(&args[3..]),
         ("events", "poll") => ok(json!({"events": []})),
         _ => err("not_supported", "unsupported provider method"),
