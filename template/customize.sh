@@ -71,6 +71,7 @@ extract "$ZIPFILE" 'daemon-injector' "$MODPATH"
 extract "$ZIPFILE" 'injector.toml'   "$MODPATH"
 extract "$ZIPFILE" 'keybox.xml'      "$MODPATH"
 extract "$ZIPFILE" 'webroot.manifest' "$MODPATH"
+extract "$ZIPFILE" 'chiribana.json' "$MODPATH"
 
 while IFS= read -r asset || [ -n "$asset" ]; do
   case "$asset" in
@@ -99,6 +100,7 @@ elif [ "$ARCH" = "arm64" ] || [ "$ARCH" = "arm64-v8a" ]; then
   ZYGISK_ABI="arm64-v8a"
   extract "$ZIPFILE" 'libs/arm64-v8a/keymint' "$MODPATH"
   extract "$ZIPFILE" 'libs/arm64-v8a/inject'  "$MODPATH"
+  extract "$ZIPFILE" 'libs/arm64-v8a/chiribana-provider' "$MODPATH"
 else
   abort "! Unsupported platform: $ARCH"
 fi
@@ -106,6 +108,7 @@ fi
 [ -f "$BINDIR/keymint" ] || abort "! Missing $BINDIR/keymint"
 [ -f "$BINDIR/inject" ] || abort "! Missing $BINDIR/inject"
 chmod 755 "$BINDIR/keymint" "$BINDIR/inject"
+[ -f "$BINDIR/chiribana-provider" ] && chmod 755 "$BINDIR/chiribana-provider"
 
 ui_print "- Extracting Zygisk PIF payload"
 extract "$ZIPFILE" "zygisk/$ZYGISK_ABI.so" "$MODPATH"
