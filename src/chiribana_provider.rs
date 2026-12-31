@@ -197,18 +197,27 @@ fn identity_get() -> ! {
         Ok(text) => text,
         Err(error) => ok(json!({"path": path, "error": error.to_string()})),
     };
-    let parsed: toml::Value = match text.parse() {
-        Ok(value) => value,
-        Err(error) => ok(json!({"path": path, "error": error.to_string()})),
-    };
-    let device = parsed.get("device").and_then(toml::Value::as_table);
-    let get = |key: &str| {
-        device
-            .and_then(|table| table.get(key))
-            .and_then(toml::Value::as_str)
-            .unwrap_or_default()
-            .to_string()
-    };
+    let mut in_device = false;
+    let mut values = std::collections::BTreeMap::new();
+    for raw in text.lines() {
+        let line = raw.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        if line.starts_with('[') && line.ends_with(']') {
+            in_device = line == "[device]";
+            continue;
+        }
+        if !in_device {
+            continue;
+        }
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        let value = value.trim().trim_matches('"').replace("\\\"", "\"");
+        values.insert(key.trim().to_string(), value);
+    }
+    let get = |key: &str| values.get(key).cloned().unwrap_or_default();
     ok(json!({
         "manufacturer": get("manufacturer"),
         "brand": get("brand"),
