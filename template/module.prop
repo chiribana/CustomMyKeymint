@@ -4,4 +4,4 @@ version=${versionName}
 versionCode=${versionCode}
 author=James Clef,ITxiao6666,Chiribana(酷安@散花神木)
 description=Custom keystore implementation for Android Keystore Spoofer
-updateJson=https://raw.githubusercontent.com/kzktor/CustomMyKeymint/changelog/update.json
+updateJson=https://raw.githubusercontent.com/chiribana/CustomMyKeymint/changelog/update.json
