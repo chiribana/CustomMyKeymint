@@ -35,16 +35,13 @@ fn api_bin() -> String {
 }
 
 fn keymint_bin() -> String {
-    env::var("CHIRIBANA_OMK_KEYMINT").unwrap_or_else(|_| {
-        "/data/adb/modules/oh_my_keymint/libs/arm64-v8a/keymint".to_string()
-    })
+    env::var("CHIRIBANA_OMK_KEYMINT")
+        .unwrap_or_else(|_| "/data/adb/modules/oh_my_keymint/libs/arm64-v8a/keymint".to_string())
 }
 
 fn run_keymint(args: &[String]) -> Result<String, String> {
-    let output = Command::new(keymint_bin())
-        .args(args)
-        .output()
-        .map_err(|error| error.to_string())?;
+    let output =
+        Command::new(keymint_bin()).args(args).output().map_err(|error| error.to_string())?;
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
         let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
@@ -71,10 +68,7 @@ fn rkp_local(args: &[String]) -> ! {
 }
 
 fn rkp_repair() -> ! {
-    let command = vec![
-        "--webui-repair-rkp".to_string(),
-        "--confirm-persistent-write".to_string(),
-    ];
+    let command = vec!["--webui-repair-rkp".to_string(), "--confirm-persistent-write".to_string()];
     let output = match run_keymint(&command) {
         Ok(output) => output,
         Err(error) => err("rkp_repair_failed", &error),
