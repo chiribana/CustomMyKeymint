@@ -6,17 +6,14 @@ use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 fn ok(data: Value) -> ! {
-    println!("{}", json!({"apiVersion": 1, "ok": true, "data": data}));
+    println!("{}", chiribana_native::success(data));
     std::process::exit(0);
 }
 
 fn err(code: &str, message: &str) -> ! {
     eprintln!("{}", message);
-    println!(
-        "{}",
-        json!({"apiVersion": 1, "ok": false, "error": {"code": code, "message": message}})
-    );
-    std::process::exit(1);
+    println!("{}", chiribana_native::error(code, message));
+    std::process::exit(0);
 }
 
 fn keybox_path() -> String {
@@ -27,11 +24,6 @@ fn keybox_path() -> String {
 fn config_path() -> String {
     env::var("CHIRIBANA_OMK_CONFIG")
         .unwrap_or_else(|_| "/data/misc/keystore/omk/config.toml".to_string())
-}
-
-fn api_bin() -> String {
-    env::var("CHIRIBANA_API_BIN")
-        .unwrap_or_else(|_| "/data/adb/modules/chiribana_api/bin/chiribana-api".to_string())
 }
 
 fn keymint_bin() -> String {
@@ -171,23 +163,20 @@ fn keybox_replace(args: &[String]) -> ! {
         "size": bytes.len(),
         "sha256": hex(digest(&SHA256, &bytes).as_ref()),
     });
-    let api = api_bin();
-    let emitted = Command::new(&api)
-        .arg("events.emit")
-        .arg("oh_my_keymint")
-        .arg("oh_my_keymint:tee.keybox.changed")
-        .arg(payload.to_string())
-        .output();
-    let dispatch = Command::new(&api).arg("events.dispatch").output();
+    let emitted = chiribana_native::emit_event(
+        "oh_my_keymint",
+        "oh_my_keymint:tee.keybox.changed",
+        payload.clone(),
+        None,
+    );
+    let dispatch = chiribana_native::dispatch_events();
     ok(json!({
         "path": path,
         "size": bytes.len(),
         "sha256": payload["sha256"],
         "event": "oh_my_keymint:tee.keybox.changed",
-        "emit_ok": emitted.map(|output| output.status.success()).unwrap_or(false),
-        "dispatch": dispatch
-            .ok()
-            .and_then(|output| serde_json::from_slice::<Value>(&output.stdout).ok()),
+        "emit_ok": emitted,
+        "dispatch": dispatch,
     }))
 }
 
