@@ -36,3 +36,6 @@ cert.der
 /.cargo/config.toml
 
 __pycache__/
+
+# Build-time API SDK checkout
+Chiribana-API-release/

@@ -34,7 +34,8 @@
         "local",
         "status",
         "list",
-        "import"
+        "import",
+        "remove"
       ],
       "timeoutMs": 60000,
       "version": "1.0.0",

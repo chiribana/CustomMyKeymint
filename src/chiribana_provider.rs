@@ -281,6 +281,27 @@ fn identity_get() -> ! {
     }))
 }
 
+fn rkp_remove(args: &[String]) -> ! {
+    if args.len() != 2 || args[1] != "--confirm-remove" {
+        err("invalid_arguments", "RKP removal requires an artifact ID and --confirm-remove");
+    }
+    let id = &args[0];
+    if id.len() != 32 || !id.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()) {
+        err("invalid_arguments", "RKP artifact ID must be 32 lowercase hex characters");
+    }
+    let command =
+        vec!["--webui-rkp-remove".to_string(), id.clone(), "--confirm-remove".to_string()];
+    let output = match run_keymint(&command) {
+        Ok(output) => output,
+        Err(error) => err("rkp_remove_failed", &error),
+    };
+    ok(json!({
+        "removed": output == "rkp_removed",
+        "artifactId": id,
+        "result": output,
+    }))
+}
+
 fn process_pid(name: &str) -> Value {
     match Command::new("pidof").arg(name).output() {
         Ok(output) if output.status.success() => {
@@ -321,6 +342,7 @@ fn main() {
         ("tee.rkp.local", "status") => rkp_status(),
         ("tee.rkp.local", "list") => rkp_list(),
         ("tee.rkp.local", "import") => rkp_import(&args[3..]),
+        ("tee.rkp.local", "remove") => rkp_remove(&args[3..]),
         ("tee.rkp.repair", "repair") => rkp_repair(),
         ("events", "accept") => events_accept(&args[3..]),
         ("events", "poll") => ok(json!({"events": []})),
