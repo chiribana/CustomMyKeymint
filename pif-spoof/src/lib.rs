@@ -2,7 +2,6 @@ use std::{
     ffi::{CStr, CString},
     fs,
     io::{Read, Write},
-    mem::size_of,
     ptr,
     sync::{
         Mutex, OnceLock,
@@ -699,6 +698,7 @@ struct MemoryMapping {
     mte: bool,
 }
 
+#[cfg(any(target_arch = "aarch64", test))]
 impl MemoryMapping {
     fn contains(&self, address: usize, length: usize) -> bool {
         address >= self.start && address.checked_add(length).is_some_and(|end| end <= self.end)
@@ -729,7 +729,7 @@ fn decode_property_read_dispatch(
 
     for (index, instruction) in instructions.iter().copied().enumerate() {
         let offset = index
-            .checked_mul(size_of::<u32>())
+            .checked_mul(std::mem::size_of::<u32>())
             .ok_or_else(|| "property callback wrapper offset overflowed".to_string())?;
         let pc = base_address
             .checked_add(offset)
@@ -750,7 +750,7 @@ fn decode_property_read_dispatch(
             return Ok(PropertyReadDispatch {
                 instance,
                 method,
-                wrapper_bytes: offset + size_of::<u32>(),
+                wrapper_bytes: offset + std::mem::size_of::<u32>(),
             });
         }
 
@@ -962,7 +962,7 @@ fn resolve_property_read_dispatch(
         return Err("property callback is not in a private read-only libc text mapping".to_string());
     }
 
-    let instruction_count = ((target_mapping.end - target_address) / size_of::<u32>())
+    let instruction_count = ((target_mapping.end - target_address) / std::mem::size_of::<u32>())
         .min(MAX_CALLBACK_WRAPPER_INSTRUCTIONS);
     let instructions =
         unsafe { std::slice::from_raw_parts(target_address as *const u32, instruction_count) };
@@ -978,7 +978,7 @@ fn resolve_property_read_dispatch(
         return Err("property callback dispatch addresses failed validation".to_string());
     }
 
-    let method_mapping = mapping_containing(&mappings, dispatch.method, size_of::<u32>())
+    let method_mapping = mapping_containing(&mappings, dispatch.method, std::mem::size_of::<u32>())
         .ok_or_else(|| "property callback method is not mapped".to_string())?;
     if !method_mapping.readable()
         || !method_mapping.executable()
@@ -997,16 +997,18 @@ fn resolve_property_read_dispatch(
         }
     }
 
-    let instance_mapping = mapping_containing(&mappings, dispatch.instance, size_of::<usize>())
-        .ok_or_else(|| "property callback instance is not mapped".to_string())?;
+    let instance_mapping =
+        mapping_containing(&mappings, dispatch.instance, std::mem::size_of::<usize>())
+            .ok_or_else(|| "property callback instance is not mapped".to_string())?;
     if !instance_mapping.readable() || !instance_mapping.writable() || instance_mapping.executable()
     {
         return Err("property callback instance is not in writable data".to_string());
     }
 
     let replacement = property_read_inline_hook as *const () as usize;
-    let replacement_mapping = mapping_containing(&mappings, replacement, size_of::<u32>())
-        .ok_or_else(|| "property callback replacement is not mapped".to_string())?;
+    let replacement_mapping =
+        mapping_containing(&mappings, replacement, std::mem::size_of::<u32>())
+            .ok_or_else(|| "property callback replacement is not mapped".to_string())?;
     if !replacement_mapping.executable() || replacement_mapping.writable() {
         return Err(
             "property callback replacement is not in read-only executable memory".to_string()
