@@ -10,6 +10,19 @@ fn ok(data: Value) -> ! {
     std::process::exit(0);
 }
 
+fn ok_with_events(data: Value, events: Value) -> ! {
+    println!("{}", chiribana_native::success_with_events(data, events));
+    std::process::exit(0);
+}
+
+fn module_id() -> String {
+    chiribana_native::module_id().unwrap_or_else(|| "oh_my_keymint".to_string())
+}
+
+fn event(name: &str, payload: Value, key: Option<&str>) -> Value {
+    chiribana_native::event(&format!("{}:{name}", module_id()), payload, key)
+}
+
 fn err(code: &str, message: &str) -> ! {
     eprintln!("{}", message);
     println!("{}", chiribana_native::error(code, message));
@@ -27,8 +40,11 @@ fn config_path() -> String {
 }
 
 fn keymint_bin() -> String {
-    env::var("CHIRIBANA_OMK_KEYMINT")
-        .unwrap_or_else(|_| "/data/adb/modules/oh_my_keymint/libs/arm64-v8a/keymint".to_string())
+    env::var("CHIRIBANA_OMK_KEYMINT").unwrap_or_else(|_| {
+        let module_dir = env::var("CHIRIBANA_MODULE_DIR")
+            .unwrap_or_else(|_| "/data/adb/modules/oh_my_keymint".to_string());
+        format!("{module_dir}/libs/arm64-v8a/keymint")
+    })
 }
 
 fn run_keymint(args: &[String]) -> Result<String, String> {
@@ -42,6 +58,14 @@ fn run_keymint(args: &[String]) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
 }
 
+fn keymint_json(args: &[String], code: &str) -> Value {
+    let output = match run_keymint(args) {
+        Ok(output) => output,
+        Err(error) => err(code, &error),
+    };
+    serde_json::from_str::<Value>(&output).unwrap_or_else(|_| json!({"raw": output}))
+}
+
 fn rkp_local(args: &[String]) -> ! {
     let protocol = args.first().map(String::as_str).unwrap_or("auto");
     let command = vec![
@@ -49,14 +73,9 @@ fn rkp_local(args: &[String]) -> ! {
         "--confirm-issuance".to_string(),
         protocol.to_string(),
     ];
-    let output = match run_keymint(&command) {
-        Ok(output) => output,
-        Err(error) => err("rkp_local_failed", &error),
-    };
-    match serde_json::from_str::<Value>(&output) {
-        Ok(value) => ok(value),
-        Err(_) => ok(json!({"raw": output})),
-    }
+    let value = keymint_json(&command, "rkp_local_failed");
+    let events = json!([event("tee.keystore.changed", json!({"reason": "rkp-local"}), None)]);
+    ok_with_events(value, events)
 }
 
 fn rkp_repair() -> ! {
@@ -65,10 +84,53 @@ fn rkp_repair() -> ! {
         Ok(output) => output,
         Err(error) => err("rkp_repair_failed", &error),
     };
-    ok(json!({
+    let value = json!({
         "result": output,
         "completed": output == "rkp_tool_completed",
-    }))
+    });
+    let events = json!([event("tee.keystore.changed", json!({"reason": "rkp-repair"}), None)]);
+    ok_with_events(value, events)
+}
+
+fn rkp_status() -> ! {
+    let value = keymint_json(&["--webui-rkp-status".to_string()], "rkp_status_failed");
+    ok(value)
+}
+
+fn rkp_list() -> ! {
+    let value = keymint_json(&["--webui-rkp-list".to_string()], "rkp_list_failed");
+    ok(value)
+}
+
+fn rkp_import(args: &[String]) -> ! {
+    if args.len() != 2 || args[1] != "--confirm-replace" {
+        err("invalid_arguments", "RKP import requires an artifact ID and --confirm-replace");
+    }
+    let id = &args[0];
+    if id.len() != 32 || !id.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()) {
+        err("invalid_arguments", "RKP artifact ID must be 32 lowercase hex characters");
+    }
+    let command =
+        vec!["--webui-rkp-import".to_string(), id.clone(), "--confirm-replace".to_string()];
+    let output = match run_keymint(&command) {
+        Ok(output) => output,
+        Err(error) => err("rkp_import_failed", &error),
+    };
+    let events = json!([
+        event(
+            "tee.keybox.changed",
+            json!({"reason": "rkp-import", "artifactId": id}),
+            Some(&format!("keybox-{id}"))
+        ),
+        event("tee.keystore.changed", json!({"reason": "rkp-import", "artifactId": id}), None),
+    ]);
+    ok_with_events(
+        json!({
+            "imported": output == "rkp_imported",
+            "result": output,
+        }),
+        events,
+    )
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -163,21 +225,23 @@ fn keybox_replace(args: &[String]) -> ! {
         "size": bytes.len(),
         "sha256": hex(digest(&SHA256, &bytes).as_ref()),
     });
-    let emitted = chiribana_native::emit_event(
-        "oh_my_keymint",
-        "oh_my_keymint:tee.keybox.changed",
-        payload.clone(),
-        None,
-    );
-    let dispatch = chiribana_native::dispatch_events();
-    ok(json!({
-        "path": path,
-        "size": bytes.len(),
-        "sha256": payload["sha256"],
-        "event": "oh_my_keymint:tee.keybox.changed",
-        "emit_ok": emitted,
-        "dispatch": dispatch,
-    }))
+    let key = format!("keybox-{}", payload["sha256"].as_str().unwrap_or("unknown"));
+    let events = json!([
+        event("tee.keybox.changed", payload.clone(), Some(&key)),
+        event(
+            "tee.keystore.changed",
+            json!({"reason": "keybox-replace", "sha256": payload["sha256"]}),
+            None
+        ),
+    ]);
+    ok_with_events(
+        json!({
+            "path": path,
+            "size": bytes.len(),
+            "sha256": payload["sha256"],
+        }),
+        events,
+    )
 }
 
 fn identity_get() -> ! {
@@ -254,6 +318,9 @@ fn main() {
         ("tee.identity", "get") => identity_get(),
         ("tee.keystore", "status") => keystore_status(),
         ("tee.rkp.local", "local") => rkp_local(&args[3..]),
+        ("tee.rkp.local", "status") => rkp_status(),
+        ("tee.rkp.local", "list") => rkp_list(),
+        ("tee.rkp.local", "import") => rkp_import(&args[3..]),
         ("tee.rkp.repair", "repair") => rkp_repair(),
         ("events", "accept") => events_accept(&args[3..]),
         ("events", "poll") => ok(json!({"events": []})),

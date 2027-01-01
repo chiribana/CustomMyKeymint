@@ -8,29 +8,53 @@
   "provides": {
     "tee.keybox": {
       "entry": "libs/arm64-v8a/chiribana-provider",
-      "methods": ["read", "validate", "replace"]
+      "methods": [
+        "read",
+        "validate",
+        "replace"
+      ],
+      "version": "1.0.0"
     },
     "tee.identity": {
       "entry": "libs/arm64-v8a/chiribana-provider",
-      "methods": ["get"]
+      "methods": [
+        "get"
+      ]
     },
     "tee.keystore": {
       "entry": "libs/arm64-v8a/chiribana-provider",
-      "methods": ["status"]
+      "methods": [
+        "status"
+      ],
+      "version": "1.0.0"
     },
     "tee.rkp.local": {
       "entry": "libs/arm64-v8a/chiribana-provider",
-      "methods": ["local"],
-      "timeoutMs": 60000
+      "methods": [
+        "local",
+        "status",
+        "list",
+        "import"
+      ],
+      "timeoutMs": 60000,
+      "version": "1.0.0",
+      "description": "Local RKP issuance and artifact management"
     },
     "tee.rkp.repair": {
       "entry": "libs/arm64-v8a/chiribana-provider",
-      "methods": ["repair"],
-      "timeoutMs": 60000
+      "methods": [
+        "repair"
+      ],
+      "timeoutMs": 60000,
+      "version": "1.0.0",
+      "description": "Persistent RKP repair"
     },
     "events": {
       "entry": "libs/arm64-v8a/chiribana-provider",
-      "methods": ["accept", "poll"]
+      "methods": [
+        "accept",
+        "poll"
+      ]
     }
   },
   "events": {
@@ -38,8 +62,6 @@
       "oh_my_keymint:tee.keybox.changed",
       "oh_my_keymint:tee.keystore.changed"
     ],
-    "listens": [
-      "rkp_mfr_auto:tee.rkp.applied"
-    ]
+    "listens": []
   }
 }
