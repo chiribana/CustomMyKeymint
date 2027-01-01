@@ -322,6 +322,17 @@ def configure_template_for_abi(stage_dir: Path, abi: str) -> None:
     write_text_lf(customize_path, content)
     print(f"Updated customize.sh supported ABI to {supported_arch}")
 
+    manifest_path = stage_dir / "chiribana.json"
+    if not manifest_path.exists():
+        raise FileNotFoundError(f"chiribana.json not found at {manifest_path}")
+    manifest = manifest_path.read_text(encoding="utf-8")
+    manifest = manifest.replace(
+        "libs/arm64-v8a/chiribana-provider",
+        f"libs/{abi}/chiribana-provider",
+    )
+    write_text_lf(manifest_path, manifest)
+    print(f"Updated chiribana.json provider ABI to {abi}")
+
 
 def modify_module_prop(
     stage_dir: Path,

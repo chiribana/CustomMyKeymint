@@ -1,3 +1,5 @@
+mod chiribana_status;
+use chiribana_status::process_pid;
 use ring::digest::{digest, SHA256};
 use serde_json::{json, Value};
 use std::env;
@@ -43,7 +45,8 @@ fn keymint_bin() -> String {
     env::var("CHIRIBANA_OMK_KEYMINT").unwrap_or_else(|_| {
         let module_dir = env::var("CHIRIBANA_MODULE_DIR")
             .unwrap_or_else(|_| "/data/adb/modules/oh_my_keymint".to_string());
-        format!("{module_dir}/libs/arm64-v8a/keymint")
+        let abi = if cfg!(target_arch = "x86_64") { "x86_64" } else { "arm64-v8a" };
+        format!("{module_dir}/libs/{abi}/keymint")
     })
 }
 
@@ -302,16 +305,6 @@ fn rkp_remove(args: &[String]) -> ! {
     }))
 }
 
-fn process_pid(name: &str) -> Value {
-    match Command::new("pidof").arg(name).output() {
-        Ok(output) if output.status.success() => {
-            let text = String::from_utf8_lossy(&output.stdout).trim().to_string();
-            json!({"running": true, "pids": text})
-        }
-        _ => json!({"running": false, "pids": ""}),
-    }
-}
-
 fn keystore_status() -> ! {
     ok(json!({
         "keymint": process_pid("keymint"),
@@ -337,6 +330,7 @@ fn main() {
         ("tee.keybox", "validate") => keybox_validate(),
         ("tee.keybox", "replace") => keybox_replace(&args[3..]),
         ("tee.identity", "get") => identity_get(),
+        ("status", "get") => ok(chiribana_status::snapshot()),
         ("tee.keystore", "status") => keystore_status(),
         ("tee.rkp.local", "local") => rkp_local(&args[3..]),
         ("tee.rkp.local", "status") => rkp_status(),

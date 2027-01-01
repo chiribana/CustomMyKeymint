@@ -34,8 +34,12 @@ from both attempts instead of guessing.
 The supported production range is:
 
 - Android 12 through Android 17;
-- `arm64-v8a` devices; and
+- `arm64-v8a` and `x86_64` devices;
 - Linux kernels 4.14 through 6.18, plus newer LTS kernels.
+
+Some arm64-specific operations, such as local RKP issuance, remain unavailable on
+x86_64 and return an explicit error. The installer accepts both arm64 and x86_64
+packages.
 
 Android 11 and older are not supported. An installer may run on another
 version or architecture, but that does not make it an officially supported

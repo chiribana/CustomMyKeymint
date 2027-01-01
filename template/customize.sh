@@ -104,6 +104,7 @@ if [ "$ARCH" = "x64" ] || [ "$ARCH" = "x86_64" ]; then
   ZYGISK_ABI="x86_64"
   extract "$ZIPFILE" 'libs/x86_64/keymint' "$MODPATH"
   extract "$ZIPFILE" 'libs/x86_64/inject'  "$MODPATH"
+  extract "$ZIPFILE" 'libs/x86_64/chiribana-provider' "$MODPATH"
 elif [ "$ARCH" = "arm64" ] || [ "$ARCH" = "arm64-v8a" ]; then
   ui_print "- Using packaged arm64 binaries"
   BINDIR="$MODPATH/libs/arm64-v8a"

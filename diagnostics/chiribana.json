@@ -1,0 +1,19 @@
+{
+  "api": 1,
+  "id": "cmk_status",
+  "name": "CMK process diagnostics",
+  "provides": {
+    "status": {
+      "version": "1.0.0",
+      "contracts": {"get": "status.get.v1"},
+      "entry": "bin/cmk-status",
+      "methods": [
+        "get"
+      ],
+      "queries": [
+        "get"
+      ],
+      "moduleOnly": true
+    }
+  }
+}

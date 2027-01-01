@@ -1,0 +1,11 @@
+[workspace]
+
+[package]
+name = "cmk-status"
+version = "1.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+chiribana-native = { path = "../Chiribana-API-release/crates/native-sdk" }
+serde_json = "1"
