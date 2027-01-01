@@ -2,7 +2,7 @@ use std::{
     ffi::{CStr, CString},
     fs,
     io::{Read, Write},
-    mem::{align_of, size_of},
+    mem::size_of,
     ptr,
     sync::{
         Mutex, OnceLock,
@@ -50,8 +50,11 @@ const PROPERTY_VALUE_MAX: usize = 92;
 // AOSP prop_info's legacy value for read-only properties that exceed PROP_VALUE_MAX.
 const LONG_LEGACY_ERROR: &CStr = c"Must use __system_property_read_callback() to read";
 const BOARD_FIRST_API_LEVEL: &CStr = c"32";
+#[cfg(any(target_arch = "aarch64", test))]
 const MAX_CALLBACK_WRAPPER_INSTRUCTIONS: usize = 16;
+#[cfg(any(target_arch = "aarch64", test))]
 const INLINE_PATCH_BYTES: usize = 24;
+#[cfg(any(target_arch = "aarch64", test))]
 const MAX_DISPATCH_SPAN: usize = 32 * 1024 * 1024;
 
 // The bionic callback API is intentionally kept private here.  The type is
@@ -75,6 +78,7 @@ type PropertyReadLegacy = unsafe extern "C" fn(
     name: *mut c_char,
     value: *mut c_char,
 ) -> libc::c_int;
+#[cfg(target_arch = "aarch64")]
 type SystemPropertiesReadCallback = unsafe extern "C" fn(
     system_properties: *const c_void,
     property: *const c_void,
@@ -85,9 +89,12 @@ type SystemPropertiesReadCallback = unsafe extern "C" fn(
 static ORIGINAL_PLT_PROPERTY_READ: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 static ORIGINAL_PLT_PROPERTY_GET: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 static ORIGINAL_PLT_PROPERTY_READ_LEGACY: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+#[cfg(target_arch = "aarch64")]
 static SYSTEM_PROPERTIES_INSTANCE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+#[cfg(target_arch = "aarch64")]
 static SYSTEM_PROPERTIES_READ_CALLBACK: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 static PROPERTY_SPOOF: OnceLock<PropertyValues> = OnceLock::new();
+#[cfg(target_arch = "aarch64")]
 static INLINE_PROPERTY_READ_HOOKED: OnceLock<()> = OnceLock::new();
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -190,7 +197,10 @@ impl ZygiskModule for PifSpoofModule {
             initialize_property_spoof(&profile).unwrap_or_else(|error| {
                 log_android(&format!("PIF property table initialization failed: {error}"));
             });
+            #[cfg(target_arch = "aarch64")]
             let mut private_properties = false;
+            #[cfg(not(target_arch = "aarch64"))]
+            let private_properties = false;
             #[cfg(target_arch = "aarch64")]
             if let Some(values) = PROPERTY_SPOOF.get() {
                 match property_area::install(values) {
@@ -660,6 +670,7 @@ fn resolve_symbol_address(symbol: &CStr) -> Option<*mut c_void> {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg(any(target_arch = "aarch64", test))]
 enum RegisterValue {
     Unknown,
     Argument(u8),
@@ -667,6 +678,7 @@ enum RegisterValue {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg(any(target_arch = "aarch64", test))]
 struct PropertyReadDispatch {
     instance: usize,
     method: usize,
@@ -674,6 +686,7 @@ struct PropertyReadDispatch {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg(any(target_arch = "aarch64", test))]
 struct MemoryMapping {
     start: usize,
     end: usize,
@@ -704,6 +717,7 @@ impl MemoryMapping {
     }
 }
 
+#[cfg(any(target_arch = "aarch64", test))]
 fn decode_property_read_dispatch(
     instructions: &[u32],
     base_address: usize,
@@ -768,6 +782,7 @@ fn decode_property_read_dispatch(
     Err("property callback wrapper has no recognized tail branch".to_string())
 }
 
+#[cfg(any(target_arch = "aarch64", test))]
 fn is_ignored_wrapper_instruction(instruction: u32) -> bool {
     matches!(
         instruction,
@@ -779,6 +794,7 @@ fn is_ignored_wrapper_instruction(instruction: u32) -> bool {
     )
 }
 
+#[cfg(any(target_arch = "aarch64", test))]
 fn decode_move_register(instruction: u32) -> Option<(usize, usize)> {
     if instruction & 0xffe0_ffe0 != 0xaa00_03e0 {
         return None;
@@ -788,6 +804,7 @@ fn decode_move_register(instruction: u32) -> Option<(usize, usize)> {
     (destination < 31 && source < 31).then_some((destination, source))
 }
 
+#[cfg(any(target_arch = "aarch64", test))]
 fn decode_add_immediate(instruction: u32) -> Option<(usize, usize, usize)> {
     if instruction & 0xff80_0000 != 0x9100_0000 {
         return None;
@@ -802,6 +819,7 @@ fn decode_add_immediate(instruction: u32) -> Option<(usize, usize, usize)> {
     immediate.checked_shl(shift).map(|immediate| (destination, source, immediate))
 }
 
+#[cfg(any(target_arch = "aarch64", test))]
 fn decode_adr(instruction: u32, pc: usize) -> Option<(usize, usize)> {
     let opcode = instruction & 0x9f00_0000;
     if opcode != 0x1000_0000 && opcode != 0x9000_0000 {
@@ -821,6 +839,7 @@ fn decode_adr(instruction: u32, pc: usize) -> Option<(usize, usize)> {
     add_signed(base, offset).map(|address| (destination, address))
 }
 
+#[cfg(any(target_arch = "aarch64", test))]
 fn decode_unconditional_branch(instruction: u32, pc: usize) -> Option<usize> {
     if instruction & 0xfc00_0000 != 0x1400_0000 {
         return None;
@@ -829,10 +848,12 @@ fn decode_unconditional_branch(instruction: u32, pc: usize) -> Option<usize> {
     add_signed(pc, immediate)
 }
 
+#[cfg(any(target_arch = "aarch64", test))]
 fn sign_extend(value: u64, bits: u32) -> i64 {
     ((value << (64 - bits)) as i64) >> (64 - bits)
 }
 
+#[cfg(any(target_arch = "aarch64", test))]
 fn add_signed(base: usize, offset: i64) -> Option<usize> {
     if offset >= 0 {
         base.checked_add(offset as usize)
@@ -841,6 +862,7 @@ fn add_signed(base: usize, offset: i64) -> Option<usize> {
     }
 }
 
+#[cfg(any(target_arch = "aarch64", test))]
 fn parse_smaps_mappings(contents: &str) -> Vec<MemoryMapping> {
     let mut mappings = Vec::new();
     let mut current = None;
@@ -866,6 +888,7 @@ fn parse_smaps_mappings(contents: &str) -> Vec<MemoryMapping> {
     mappings
 }
 
+#[cfg(any(target_arch = "aarch64", test))]
 fn parse_memory_mapping_header(line: &str) -> Option<MemoryMapping> {
     let mut fields = line.split_whitespace();
     let (start, end) = fields.next()?.split_once('-')?;
@@ -906,6 +929,7 @@ fn parse_memory_mapping_header(line: &str) -> Option<MemoryMapping> {
     })
 }
 
+#[cfg(any(target_arch = "aarch64", test))]
 fn mapping_containing(
     mappings: &[MemoryMapping],
     address: usize,
@@ -919,7 +943,7 @@ fn resolve_property_read_dispatch(
     target: *mut c_void,
 ) -> Result<(PropertyReadDispatch, MemoryMapping), String> {
     let target_address = target as usize;
-    if !target_address.is_multiple_of(align_of::<u32>()) {
+    if !target_address.is_multiple_of(std::mem::align_of::<u32>()) {
         return Err("property callback address is not instruction-aligned".to_string());
     }
     let smaps = fs::read_to_string("/proc/self/smaps")
@@ -946,8 +970,8 @@ fn resolve_property_read_dispatch(
     if dispatch.wrapper_bytes < INLINE_PATCH_BYTES {
         return Err(format!("property callback wrapper is only {} bytes", dispatch.wrapper_bytes));
     }
-    if !dispatch.method.is_multiple_of(align_of::<u32>())
-        || !dispatch.instance.is_multiple_of(align_of::<usize>())
+    if !dispatch.method.is_multiple_of(std::mem::align_of::<u32>())
+        || !dispatch.instance.is_multiple_of(std::mem::align_of::<usize>())
         || dispatch.method.abs_diff(target_address) > MAX_DISPATCH_SPAN
         || dispatch.instance.abs_diff(target_address) > MAX_DISPATCH_SPAN
     {
@@ -1000,6 +1024,7 @@ fn resolve_property_read_dispatch(
     Ok((dispatch, target_mapping.clone()))
 }
 
+#[cfg(any(target_arch = "aarch64", test))]
 fn is_call_compatible_landing_pad(instruction: u32) -> bool {
     matches!(
         instruction,
@@ -1010,6 +1035,7 @@ fn is_call_compatible_landing_pad(instruction: u32) -> bool {
     )
 }
 
+#[cfg(any(target_arch = "aarch64", test))]
 fn patch_page_range(address: usize, length: usize, page_size: usize) -> Option<(usize, usize)> {
     if length == 0 || !page_size.is_power_of_two() {
         return None;
@@ -1267,6 +1293,7 @@ unsafe extern "C" fn property_read_plt_hook(
     );
 }
 
+#[cfg(target_arch = "aarch64")]
 unsafe extern "C" fn property_read_inline_hook(
     property: *const c_void,
     callback: Option<PropertyCallback>,
