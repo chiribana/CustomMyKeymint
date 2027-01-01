@@ -42,7 +42,7 @@ fn property(name: &str) -> Option<String> {
     }))?;
     let name = CString::new(name).ok()?;
     let mut value = [0u8; PROPERTY_VALUE_MAX];
-    let length = unsafe { get(name.as_ptr(), value.as_mut_ptr()) };
+    let length = unsafe { get(name.as_ptr(), value.as_mut_ptr().cast::<c_char>()) };
     if length <= 0 || length as usize >= PROPERTY_VALUE_MAX {
         return None;
     }
